@@ -158,7 +158,7 @@
           <div class="qr" id="posterQr"></div>
           <div class="txt">
             <h3>주일 출석 체크인</h3>
-            <p>QR을 찍고 이름과 전화번호 뒷4자리만 입력하면<br>출석이 자동으로 기록됩니다.</p>
+            <p>QR을 찍고 이름만 입력하면<br>출석이 자동으로 기록됩니다.</p>
             <div class="urlbox" id="posterUrlText"></div>
           </div>
         </div>
@@ -176,7 +176,7 @@
           <button class="btn ghost" id="nfcCopyAllBtn">전체 주소 복사</button>
         </div>
         <div class="nfc-tip">
-          성도 폰에서 <b>최초 1회</b>만 이름과 전화번호 뒷4자리(또는 생일 4자리)를 입력하면, 그 다음부터는 태그에 대기만 하면 자동 출석됩니다.
+          성도 폰에서 <b>최초 1회</b>만 이름을 입력하면, 그 다음부터는 태그에 대기만 하면 자동 출석됩니다.
         </div>
         <div class="msg info" id="nfcMsg" style="display:none;margin-top:12px;"></div>
       </div>
@@ -419,7 +419,7 @@
     $('printPoster').innerHTML =
       '<div class="church" style="font-size:10pt;letter-spacing:.2em;">KYSPC · 코이노스영생장로교회</div>' +
       '<div class="big">주일 출석 체크인</div>' +
-      '<div class="mid">QR을 찍고 이름 · 전화번호 뒷4자리만 입력하세요</div>' +
+      '<div class="mid">QR을 찍고 이름만 입력하세요</div>' +
       svgFor(base, 8, 1) +
       '<div class="small">' + base + '</div>';
     window.print();

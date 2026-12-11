@@ -193,7 +193,7 @@
   <section class="card notice hidden" id="autoNotice">
     <div class="head"><span class="ico">📲</span><strong>NFC 자동 출석 안내</strong></div>
     <p class="hl">최초 1회만 등록하시면 다음 주부터는 NFC 태그에 대기만 해도 자동 출석됩니다.</p>
-    <p>아래 칸에 이름과 전화번호 뒷4자리(또는 생일 4자리)를 한 번만 입력해 주세요.</p>
+    <p>아래 칸에 이름을 한 번만 입력해 주세요.</p>
     <p class="hint">등록 정보는 이 폰에만 저장되고, 명단·전화번호는 교회 서버 밖으로 나가지 않습니다.</p>
   </section>
 
@@ -230,11 +230,7 @@
     <div class="field">
       <div class="label">이름</div>
       <input type="text" id="nameInput" placeholder="예) 홍길동" autocomplete="name" autocapitalize="words">
-    </div>
-    <div class="field">
-      <div class="label">전화번호 뒷 4자리 또는 생일 4자리</div>
-      <input type="tel" id="verifyInput" placeholder="예) 1234 / 0315" inputmode="numeric" maxlength="10" autocomplete="off">
-      <div class="hint">전화번호 뒷4자리(예: 1234) 또는 생일 4자리(예: 3월 15일 → 0315). 개인정보는 저장되지 않습니다.</div>
+      <div class="hint">이름만 입력하면 출석이 기록됩니다. 같은 이름이 여러 명이면 다음 화면에서 본인을 선택해 주세요.</div>
     </div>
     <button class="btn" id="submitBtn">출석 체크하기</button>
   </section>
@@ -364,7 +360,7 @@
     $('doneCard').classList.add('hidden');
     $('formCard').classList.remove('hidden');
     if (prefillName) $('nameInput').value = prefillName;
-    setTimeout(function () { (prefillName ? $('verifyInput') : $('nameInput')).focus(); }, 120);
+    setTimeout(function () { $('nameInput').focus(); }, 120);
   }
 
   function showPick(matches) {
@@ -568,12 +564,10 @@
     };
     $('submitBtn').onclick = function () {
       var name = $('nameInput').value.trim();
-      var verify = $('verifyInput').value.replace(/[^0-9]/g, '');
       if (!name) { showMsg('이름을 입력해 주세요.'); $('nameInput').focus(); return; }
-      if (!verify) { showMsg('전화번호 또는 생일 뒷4자리를 입력해 주세요.'); $('verifyInput').focus(); return; }
-      checkinSelf(name, verify);
+      checkinSelf(name, '');
     };
-    $('verifyInput').addEventListener('keydown', function (e) {
+    $('nameInput').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') $('submitBtn').click();
     });
     $('showQrBtn').onclick = openQrModal;
