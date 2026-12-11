@@ -45,10 +45,8 @@
     margin-bottom: 14px;
   }
   .label { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 8px; letter-spacing: 0.01em; }
-  .services { display: flex; flex-wrap: wrap; gap: 8px; }
+  .services { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
   .svc {
-    flex: 1 1 auto;
-    min-width: 96px;
     padding: 11px 10px;
     border-radius: 11px;
     border: 1.5px solid var(--line);

@@ -31,9 +31,9 @@
   main { max-width: 720px; margin: 0 auto; padding: 14px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
   .label { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 8px; letter-spacing: 0.02em; }
-  .services { display: flex; flex-wrap: wrap; gap: 8px; }
+  .services { display: grid; grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); gap: 8px; }
   .svc {
-    flex: 1 1 auto; min-width: 88px; padding: 10px 8px; border-radius: 10px;
+    padding: 10px 8px; border-radius: 10px;
     border: 1.5px solid var(--line); background: #1f2a42; color: #dbe3f4;
     font-size: 13.5px; font-weight: 600; cursor: pointer;
   }
