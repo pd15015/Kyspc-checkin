@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1b2a4a">
+<title>KYSPC 출석 QR 발급 · 관리자</title>
+<style>
+  :root {
+    --navy: #1b2a4a; --navy-soft: #2b3e66; --gold: #c9a227;
+    --bg: #f4f6fa; --card: #fff; --line: #e3e8f0; --text: #1c2333; --muted: #6b7688;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+    padding-bottom: 40px;
+  }
+  header {
+    background: linear-gradient(160deg, #1b2a4a, #24365c); color: #fff;
+    padding: 16px 20px; border-bottom: 4px solid var(--gold);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  header h1 { margin: 0; font-size: 18px; }
+  header .brand { font-size: 11px; letter-spacing: 0.14em; opacity: 0.75; }
+  header a { color: #cfd8ea; font-size: 13px; text-decoration: none; }
+  main { max-width: 1000px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  .sub { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+  .label { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  input[type="text"], input[type="password"], select {
+    width: 100%; padding: 13px 12px; font-size: 16px; border: 1.5px solid var(--line);
+    border-radius: 11px; background: #fbfcfe; outline: none; color: var(--text);
+  }
+  input:focus, select:focus { border-color: var(--navy-soft); background: #fff; }
+  .btn {
+    display: inline-block; padding: 13px 18px; font-size: 15px; font-weight: 700;
+    border: 0; border-radius: 12px; background: var(--navy); color: #fff; cursor: pointer;
+  }
+  .btn.gold { background: var(--gold); color: #231d00; }
+  .btn.ghost { background: #fff; color: var(--navy-soft); border: 1.5px solid var(--line); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 200px; }
+  .msg { font-size: 14px; padding: 12px 14px; border-radius: 11px; margin-bottom: 12px; display: none; }
+  .msg.show { display: block; background: #fdeceb; color: #a3312a; border: 1px solid #f6cfcc; }
+  .msg.info { background: #eef3ff; color: #27407a; border-color: #d5e0fb; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tab {
+    padding: 11px 16px; border-radius: 11px; border: 1.5px solid var(--line); background: #fff;
+    font-size: 14.5px; font-weight: 700; color: var(--navy-soft); cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .poster {
+    display: flex; gap: 22px; align-items: center; flex-wrap: wrap;
+  }
+  .poster .qr svg { width: 240px; height: 240px; display: block; }
+  .poster .txt h3 { margin: 0 0 6px; font-size: 26px; }
+  .poster .txt p { margin: 0 0 10px; color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+  .urlbox {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
+    background: #f6f8fc; border: 1px solid var(--line); border-radius: 9px; padding: 10px;
+    word-break: break-all; color: var(--navy-soft);
+  }
+  .svc-links { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .svc-links div { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 6px 0; }
+  .svc-links span:last-child { color: var(--muted); font-family: ui-monospace, monospace; font-size: 11.5px; word-break: break-all; text-align: right; }
+  .stat { font-size: 13.5px; color: var(--muted); margin-bottom: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .mcard {
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: #fff; text-align: center;
+  }
+  .mcard svg { width: 104px; height: 104px; display: block; margin: 6px auto; }
+  .mcard .nm { font-size: 14.5px; font-weight: 700; }
+  .mcard .dp { font-size: 11.5px; color: var(--muted); }
+  .loading { text-align: center; color: var(--muted); padding: 26px 0; font-size: 14px; }
+  .hidden { display: none !important; }
+  #gate { max-width: 380px; margin: 60px auto; }
+
+  /* 인쇄 */
+  @media print {
+    @page { size: A4; margin: 10mm; }
+    body { background: #fff; padding: 0; }
+    header, main > *:not(#printRoot), .tabs, .noprint { display: none !important; }
+    #printRoot { display: block !important; }
+    .pcard {
+      border: 1px dashed #999; border-radius: 6px; padding: 4mm 2mm; text-align: center;
+      page-break-inside: avoid; break-inside: avoid;
+    }
+    .pcard .church { font-size: 7pt; letter-spacing: .08em; color: #555; }
+    .pcard svg { width: 27mm; height: 27mm; display: block; margin: 1mm auto; }
+    .pcard .nm { font-size: 10.5pt; font-weight: 700; }
+    .pcard .dp { font-size: 7.5pt; color: #666; }
+    #printCards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+    #printPoster { text-align: center; }
+    #printPoster .big { font-size: 40pt; font-weight: 800; margin: 10mm 0 4mm; }
+    #printPoster .mid { font-size: 16pt; margin-bottom: 8mm; }
+    #printPoster svg { width: 120mm; height: 120mm; }
+    #printPoster .small { font-size: 11pt; color: #444; margin-top: 6mm; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="brand">KYSPC · 관리자</div>
+    <h1>출석 QR 발급 · 포스터</h1>
+  </div>
+  <a href="index.html">성도용 체크인 화면 →</a>
+</header>
+
+<main>
+  <!-- PIN -->
+  <section id="gate" class="card">
+    <h2>관리자 확인</h2>
+    <p class="sub">교회 출석부 잠금 번호를 입력해 주세요.</p>
+    <div class="msg" id="gateMsg"></div>
+    <div class="label">잠금 번호</div>
+    <input type="password" id="pinInput" inputmode="numeric" autocomplete="off" placeholder="•••••">
+    <div class="row" style="margin-top:12px;">
+      <button class="btn" id="pinBtn" style="flex:1 1 auto;">확인</button>
+    </div>
+    <p class="sub" style="margin-top:12px;">이 화면에서 명단·전화번호·주소는 보이지 않습니다. 개인 QR만 발급됩니다.</p>
+  </section>
+
+  <div id="panel" class="hidden">
+    <div class="tabs">
+      <button class="tab" id="tabPoster" aria-selected="true">로비 포스터</button>
+      <button class="tab" id="tabCards" aria-selected="false">개인 QR 카드</button>
+    </div>
+
+    <!-- 포스터 -->
+    <section id="posterSection">
+      <div class="card">
+        <h2>주일 체크인 포스터</h2>
+        <p class="sub">인쇄해서 로비 입구에 붙이면, 성도님이 폰으로 스캔해 바로 체크인할 수 있습니다.</p>
+        <div class="label">체크인 주소 (수정 가능)</div>
+        <input type="text" id="siteUrl">
+        <div class="poster" style="margin-top:16px;">
+          <div class="qr" id="posterQr"></div>
+          <div class="txt">
+            <h3>주일 출석 체크인</h3>
+            <p>QR을 찍고 이름과 전화번호 뒷4자리만 입력하면<br>출석이 자동으로 기록됩니다.</p>
+            <div class="urlbox" id="posterUrlText"></div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:16px;">
+          <button class="btn gold" id="printPosterBtn">포스터 인쇄</button>
+        </div>
+        <div class="svc-links" id="svcLinks"></div>
+      </div>
+    </section>
+
+    <!-- 개인 카드 -->
+    <section id="cardsSection" class="hidden">
+      <div class="card">
+        <h2>성도 개인 QR 카드</h2>
+        <p class="sub">부서별·이름으로 찾아 인쇄하면, 안내 데스크에서 스캔해 바로 체크인할 수 있습니다.</p>
+        <div class="row">
+          <input type="text" id="searchInput" placeholder="이름 검색 (예: 김, 홍길동)">
+          <select id="deptSelect"><option value="">전체 부서</option></select>
+        </div>
+        <div class="stat" id="statLine" style="margin-top:12px;">명단을 불러오는 중…</div>
+        <div class="row">
+          <button class="btn gold" id="printCardsBtn">현재 목록 인쇄</button>
+          <button class="btn ghost" id="printAllBtn">전체 인쇄</button>
+        </div>
+        <p class="sub" style="margin-top:10px;">A4 한 장에 20명(4×5)이 들어갑니다. 전체 846명은 약 43장입니다.</p>
+      </div>
+      <div class="card">
+        <div class="grid" id="memberGrid"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div id="printRoot" style="display:none;">
+  <div id="printPoster"></div>
+  <div id="printCards"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="config.js"></script>
+<script>
+(function () {
+  var DEFAULT_SITE = 'https://pd15015.github.io/Kyspc-checkin/';
+  var $ = function (id) { return document.getElementById(id); };
+  var state = {
+    pin: '',
+    members: [],
+    filtered: [],
+    services: [],
+    siteUrl: DEFAULT_SITE,
+    tab: 'poster'
+  };
+
+  function msg(text, info) {
+    var m = $('gateMsg');
+    m.textContent = text;
+    m.className = 'msg show' + (info ? ' info' : '');
+  }
+  function clearMsg() { $('gateMsg').className = 'msg'; }
+
+  function setTab(t) {
+    state.tab = t;
+    $('tabPoster').setAttribute('aria-selected', String(t === 'poster'));
+    $('tabCards').setAttribute('aria-selected', String(t === 'cards'));
+    $('posterSection').classList.toggle('hidden', t !== 'poster');
+    $('cardsSection').classList.toggle('hidden', t !== 'cards');
+  }
+
+  function svgFor(payload, cell, margin) {
+    var svg = KYSPC.qrSvg(payload, cell || 4, margin === undefined ? 2 : margin);
+    return svg || '<div style="font-size:12px;color:#a3312a;">QR 라이브러리를 불러오지 못했습니다.</div>';
+  }
+
+  function siteBase() {
+    var saved = KYSPC.read('kyspc_checkin_site');
+    var v = $('siteUrl').value.trim();
+    if (!v) v = saved || DEFAULT_SITE;
+    if (v.slice(-1) !== '/') v += '/';
+    return v;
+  }
+
+  function renderPoster() {
+    var base = siteBase();
+    state.siteUrls = { default: base };
+    var url = base;
+    $('posterUrlText').textContent = url;
+    $('posterQr').innerHTML = svgFor(url, 6, 2);
+    var box = $('svcLinks');
+    box.innerHTML = '<div class="label">예배별 포스터 주소 (?service=)</div>';
+    state.services.forEach(function (s) {
+      var u = base + '?service=' + encodeURIComponent(s.id);
+      state.siteUrls[s.id] = u;
+      var d = document.createElement('div');
+      var left = document.createElement('span');
+      left.textContent = s.name;
+      var right = document.createElement('span');
+      right.textContent = u;
+      d.appendChild(left); d.appendChild(right);
+      box.appendChild(d);
+    });
+  }
+
+  function renderDeptSelect() {
+    var sel = $('deptSelect');
+    var counts = {};
+    state.members.forEach(function (m) {
+      var d = m.dept || '미분류';
+      counts[d] = (counts[d] || 0) + 1;
+    });
+    var cur = sel.value;
+    sel.innerHTML = '<option value="">전체 부서 (' + state.members.length + '명)</option>';
+    Object.keys(counts).sort().forEach(function (d) {
+      var o = document.createElement('option');
+      o.value = d;
+      o.textContent = d + ' (' + counts[d] + '명)';
+      sel.appendChild(o);
+    });
+    if (cur) sel.value = cur;
+  }
+
+  function applyFilter() {
+    var q = $('searchInput').value.trim().replace(/\s+/g, '');
+    var dept = $('deptSelect').value;
+    state.filtered = state.members.filter(function (m) {
+      if (dept && (m.dept || '미분류') !== dept) return false;
+      if (q && m.name.replace(/\s+/g, '').indexOf(q) < 0) return false;
+      return true;
+    });
+    $('statLine').textContent = state.filtered.length + '명 선택됨 (전체 ' + state.members.length + '명)';
+    renderGrid();
+  }
+
+  function renderGrid() {
+    var grid = $('memberGrid');
+    var limit = 200;
+    var shown = state.filtered.slice(0, limit);
+    grid.innerHTML = '';
+    shown.forEach(function (m) {
+      var d = document.createElement('div');
+      d.className = 'mcard';
+      d.innerHTML = '<div class="nm"></div><div class="dp"></div>' + svgFor(m.qrPayload, 3, 1);
+      d.querySelector('.nm').textContent = m.name;
+      d.querySelector('.dp').textContent = (m.dept || '') + (m.role ? ' · ' + m.role : '');
+      grid.appendChild(d);
+    });
+    if (state.filtered.length > limit) {
+      var more = document.createElement('div');
+      more.className = 'loading';
+      more.textContent = '…외 ' + (state.filtered.length - limit) + '명 (검색으로 좁혀 보세요. 인쇄에는 전체가 포함됩니다.)';
+      grid.appendChild(more);
+    }
+  }
+
+  function printCards(list) {
+    var root = $('printCards');
+    root.innerHTML = '';
+    list.forEach(function (m) {
+      var d = document.createElement('div');
+      d.className = 'pcard';
+      d.innerHTML = '<div class="church">KYSPC · 코이노스영생장로교회</div>' + svgFor(m.qrPayload, 3, 1) +
+        '<div class="nm"></div><div class="dp"></div>';
+      d.querySelector('.nm').textContent = m.name;
+      d.querySelector('.dp').textContent = (m.dept || '') + (m.role ? ' · ' + m.role : '');
+      root.appendChild(d);
+    });
+    $('printPoster').innerHTML = '';
+    window.print();
+  }
+
+  function printPoster() {
+    var base = siteBase();
+    $('printCards').innerHTML = '';
+    $('printPoster').innerHTML =
+      '<div class="church" style="font-size:10pt;letter-spacing:.2em;">KYSPC · 코이노스영생장로교회</div>' +
+      '<div class="big">주일 출석 체크인</div>' +
+      '<div class="mid">QR을 찍고 이름 · 전화번호 뒷4자리만 입력하세요</div>' +
+      svgFor(base, 8, 1) +
+      '<div class="small">' + base + '</div>';
+    window.print();
+  }
+
+  function loadMembers(pin) {
+    $('statLine').textContent = '명단을 불러오는 중…';
+    KYSPC.api({ api: 'admin_qr_list', pin: pin }).then(function (r) {
+      if (!r || !r.ok) {
+        $('gate').classList.remove('hidden');
+        $('panel').classList.add('hidden');
+        msg((r && r.error) || '명단을 불러오지 못했습니다.');
+        return;
+      }
+      state.pin = pin;
+      state.members = r.members || [];
+      // 잠금 번호는 이 탭에서만 기억한다(공용 기기에 남기지 않음).
+      try { sessionStorage.setItem('kyspc_admin_pin', pin); } catch (e) {}
+      $('gate').classList.add('hidden');
+      $('panel').classList.remove('hidden');
+      clearMsg();
+      renderDeptSelect();
+      applyFilter();
+      renderPoster();
+    }).catch(function () {
+      msg('인터넷 연결을 확인해 주세요.');
+    });
+  }
+
+  function boot() {
+    $('siteUrl').value = KYSPC.read('kyspc_checkin_site') || DEFAULT_SITE;
+    KYSPC.api({ api: 'meta' }).then(function (r) {
+      state.services = (r && r.ok && r.services) ? r.services : [];
+      renderPoster();
+    }).catch(function () {});
+
+    $('pinBtn').onclick = function () {
+      var pin = $('pinInput').value.trim();
+      if (!pin) { msg('잠금 번호를 입력해 주세요.'); return; }
+      clearMsg();
+      loadMembers(pin);
+    };
+    $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('pinBtn').click(); });
+
+    $('tabPoster').onclick = function () { setTab('poster'); };
+    $('tabCards').onclick = function () { setTab('cards'); };
+    $('searchInput').addEventListener('input', applyFilter);
+    $('deptSelect').addEventListener('change', applyFilter);
+    $('siteUrl').addEventListener('change', function () {
+      var v = $('siteUrl').value.trim();
+      if (v) KYSPC.store('kyspc_checkin_site', v);
+      renderPoster();
+    });
+    $('printPosterBtn').onclick = printPoster;
+    $('printCardsBtn').onclick = function () {
+      if (!state.filtered.length) { alert('인쇄할 성도를 먼저 선택해 주세요.'); return; }
+      printCards(state.filtered);
+    };
+    $('printAllBtn').onclick = function () { printCards(state.members); };
+
+    // 이 탭이 열려 있는 동안만 핀 유지 (탭을 닫으면 다시 입력)
+    var savedPin = '';
+    try { savedPin = sessionStorage.getItem('kyspc_admin_pin') || ''; } catch (e) {}
+    if (savedPin) { $('pinInput').value = savedPin; loadMembers(savedPin); }
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

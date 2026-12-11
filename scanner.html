@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1b2a4a">
+<title>KYSPC 안내 데스크 QR 체크인</title>
+<style>
+  :root {
+    --navy: #1b2a4a; --navy-soft: #2b3e66; --gold: #c9a227;
+    --bg: #0f1524; --card: #1a2338; --line: #2c3a57;
+    --text: #eef2fa; --muted: #9aa7bf; --ok: #34c48a; --warn: #e0a63a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+  header {
+    padding: calc(14px + env(safe-area-inset-top)) 18px 14px;
+    background: #131c2e; border-bottom: 3px solid var(--gold);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  header h1 { margin: 0; font-size: 17px; font-weight: 700; }
+  header .brand { font-size: 11px; letter-spacing: 0.14em; color: var(--muted); }
+  .count { text-align: right; }
+  .count b { font-size: 26px; color: var(--gold); }
+  .count span { display: block; font-size: 11px; color: var(--muted); }
+  main { max-width: 720px; margin: 0 auto; padding: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+  .label { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 8px; letter-spacing: 0.02em; }
+  .services { display: flex; flex-wrap: wrap; gap: 8px; }
+  .svc {
+    flex: 1 1 auto; min-width: 88px; padding: 10px 8px; border-radius: 10px;
+    border: 1.5px solid var(--line); background: #1f2a42; color: #dbe3f4;
+    font-size: 13.5px; font-weight: 600; cursor: pointer;
+  }
+  .svc[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #221c00; }
+  #reader { width: 100%; border-radius: 14px; overflow: hidden; background: #000; min-height: 220px; }
+  #reader video { width: 100% !important; height: auto !important; }
+  .actions { display: flex; gap: 10px; margin-top: 12px; }
+  .btn {
+    flex: 1; padding: 15px; border: 0; border-radius: 13px; font-size: 16px; font-weight: 700;
+    background: var(--gold); color: #221c00; cursor: pointer;
+  }
+  .btn.stop { background: #39476b; color: #eef2fa; }
+  .btn:disabled { opacity: 0.5; }
+  .hint { font-size: 12.5px; color: var(--muted); margin-top: 10px; line-height: 1.55; }
+  #banner {
+    position: fixed; inset: 0; z-index: 60; display: none;
+    align-items: center; justify-content: center; padding: 22px;
+    background: rgba(9, 13, 22, 0.72); backdrop-filter: blur(3px);
+  }
+  #banner.open { display: flex; }
+  .pop {
+    width: 100%; max-width: 420px; border-radius: 22px; padding: 26px 20px; text-align: center;
+    background: #14203a; border: 2px solid var(--ok);
+  }
+  .pop.already { border-color: var(--warn); }
+  .pop.fail { border-color: #d9584f; }
+  .pop .tick { font-size: 44px; line-height: 1; margin-bottom: 8px; }
+  .pop h2 { margin: 0 0 4px; font-size: 27px; letter-spacing: -0.02em; }
+  .pop .dept { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+  .pop .tag {
+    display: inline-block; padding: 6px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 700;
+    background: #1c3b2e; color: var(--ok);
+  }
+  .pop.already .tag { background: #3b3018; color: var(--warn); }
+  .pop .err { font-size: 14.5px; color: #ffb9b4; line-height: 1.5; }
+  .pop .tot { margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .log { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; }
+  .log li {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+    padding: 10px 2px; border-bottom: 1px solid var(--line); font-size: 15px;
+  }
+  .log li:last-child { border-bottom: 0; }
+  .log .n { font-weight: 700; }
+  .log .d { color: var(--muted); font-size: 12px; }
+  .log .t { color: var(--muted); font-size: 12px; margin-left: auto; }
+  .log li.dup .n { color: var(--warn); }
+  .log .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 14px 0; }
+  .msg { font-size: 13.5px; padding: 11px 13px; border-radius: 11px; margin-bottom: 12px; display: none; }
+  .msg.show { display: block; background: #3a2420; color: #ffb9b4; border: 1px solid #5c332c; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .toggle { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .toggle input { width: 18px; height: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="brand">KYSPC · 안내 데스크</div>
+    <h1>QR 출석 체크인</h1>
+  </div>
+  <div class="count">
+    <b id="totalCount">-</b>
+    <span>오늘 이 예배</span>
+  </div>
+</header>
+
+<main>
+  <div class="msg" id="msg"></div>
+
+  <section class="card">
+    <div class="label">예배 선택</div>
+    <div class="services" id="services"><span class="hint">불러오는 중…</span></div>
+  </section>
+
+  <section class="card">
+    <div class="label">성도님의 개인 QR을 화면에 비춰 주세요</div>
+    <div id="reader"></div>
+    <div class="actions">
+      <button class="btn" id="startBtn">스캔 시작</button>
+      <button class="btn stop hidden" id="stopBtn">일시 정지</button>
+    </div>
+    <div class="row" style="margin-top:12px;">
+      <label class="toggle"><input type="checkbox" id="soundToggle" checked> 소리·음성 안내</label>
+      <span class="hint" style="margin:0;">한 번 인식된 QR은 6초간 다시 읽지 않습니다.</span>
+    </div>
+    <div class="hint">
+      카메라 권한을 허용해 주세요. 교회 와이파이가 느리면 인식 후 1~2초 걸릴 수 있습니다.
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="label">최근 체크인</div>
+    <ul class="log" id="log"><li class="empty">아직 기록이 없습니다.</li></ul>
+  </section>
+</main>
+
+<div id="banner">
+  <div class="pop" id="pop">
+    <div class="tick" id="popIcon">✓</div>
+    <h2 id="popName">-</h2>
+    <div class="dept" id="popDept">-</div>
+    <div class="tag" id="popTag">출석 완료</div>
+    <div class="err" id="popErr" style="display:none;"></div>
+    <div class="tot" id="popTotal"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="config.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var state = {
+    services: [],
+    serviceId: '',
+    scanner: null,
+    running: false,
+    total: null,
+    recent: {},      // qr -> timestamp
+    busyCodes: {},   // qr -> true while a request is running
+    wakeLock: null
+  };
+
+  function showMsg(t) { var m = $('msg'); m.textContent = t; m.classList.add('show'); }
+  function clearMsg() { $('msg').classList.remove('show'); }
+
+  function renderServices() {
+    var box = $('services');
+    box.innerHTML = '';
+    state.services.forEach(function (s) {
+      var b = document.createElement('button');
+      b.className = 'svc';
+      b.type = 'button';
+      b.textContent = s.name;
+      b.setAttribute('aria-pressed', String(s.id === state.serviceId));
+      b.onclick = function () {
+        state.serviceId = s.id;
+        KYSPC.store(KYSPC.SERVICE_KEY, s.id);
+        state.total = null;
+        $('totalCount').textContent = '-';
+        renderServices();
+      };
+      box.appendChild(b);
+    });
+  }
+
+  function setTotal(n) {
+    if (typeof n === 'number') {
+      state.total = n;
+      $('totalCount').textContent = n;
+    }
+  }
+
+  function banner(kind, r) {
+    var pop = $('pop');
+    pop.className = 'pop' + (kind === 'already' ? ' already' : (kind === 'fail' ? ' fail' : ''));
+    if (kind === 'fail') {
+      $('popIcon').textContent = '!';
+      $('popName').textContent = '체크인 실패';
+      $('popDept').textContent = '';
+      $('popTag').style.display = 'none';
+      $('popErr').style.display = 'block';
+      $('popErr').textContent = (r && r.error) || 'QR을 다시 확인해 주세요.';
+      $('popTotal').textContent = '';
+      if ($('soundToggle').checked) KYSPC.beep(false);
+    } else {
+      $('popIcon').textContent = kind === 'already' ? '•' : '✓';
+      $('popName').textContent = r.name + ' 성도님';
+      $('popDept').textContent = (r.dept || '');
+      $('popTag').style.display = 'inline-block';
+      $('popTag').textContent = kind === 'already' ? '이미 출석 완료' : '출석 완료';
+      $('popErr').style.display = 'none';
+      $('popTotal').textContent = (r.serviceName ? r.serviceName + ' · ' : '') + '출석 ' + (r.serviceTotal || 0) + '명';
+      if ($('soundToggle').checked) {
+        KYSPC.beep(kind !== 'already');
+        if (kind !== 'already') KYSPC.speak(r.name + ' 성도님, 출석 완료되었습니다.');
+      }
+      if (typeof r.serviceTotal === 'number') setTotal(r.serviceTotal);
+      pushLog(r, kind);
+    }
+    $('banner').classList.add('open');
+    setTimeout(function () { $('banner').classList.remove('open'); }, kind === 'fail' ? 3500 : 2600);
+  }
+
+  function pushLog(r, kind) {
+    var ul = $('log');
+    var empty = ul.querySelector('.empty');
+    if (empty) empty.remove();
+    var li = document.createElement('li');
+    if (kind === 'already') li.className = 'dup';
+    var now = new Date();
+    var t = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+    li.innerHTML = '<span><span class="n"></span> <span class="d"></span></span><span class="t">' + t + '</span>';
+    li.querySelector('.n').textContent = r.name;
+    li.querySelector('.d').textContent = (r.dept || '') + (kind === 'already' ? ' · 이미 출석' : '');
+    ul.insertBefore(li, ul.firstChild);
+    while (ul.children.length > 40) ul.removeChild(ul.lastChild);
+  }
+
+  function handleCode(decoded) {
+    var code = String(decoded || '').trim();
+    if (!code) return;
+    if (code.indexOf('KYSPC') !== 0) {
+      showMsg('KYSPC 출석 QR이 아닙니다. 다른 QR 코드입니다.');
+      return;
+    }
+    var now = Date.now();
+    if (state.recent[code] && now - state.recent[code] < 6000) return;
+    if (state.busyCodes[code]) return;
+    if (!state.serviceId) { showMsg('예배를 먼저 선택해 주세요.'); return; }
+    state.recent[code] = now;
+    state.busyCodes[code] = true;
+    clearMsg();
+    KYSPC.apiRetry({ api: 'checkin_qr', qr: code, serviceId: state.serviceId, date: KYSPC.today() })
+      .then(function (r) {
+        state.busyCodes[code] = false;
+        if (!r) { banner('fail', { error: '응답이 없습니다.' }); return; }
+        if (!r.ok) { banner('fail', r); return; }
+        banner(r.alreadyCheckedIn ? 'already' : 'ok', r);
+      })
+      .catch(function () {
+        state.busyCodes[code] = false;
+        banner('fail', { error: '인터넷 연결을 확인해 주세요.' });
+      });
+  }
+
+  function startScanner() {
+    clearMsg();
+    if (!window.Html5Qrcode) { showMsg('스캔 도구를 불러오지 못했습니다. 새로고침해 주세요.'); return; }
+    if (!state.scanner) {
+      state.scanner = new Html5Qrcode('reader', { verbose: false });
+    }
+    $('startBtn').disabled = true;
+    state.scanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: function (w, h) { var s = Math.floor(Math.min(w, h) * 0.72); return { width: s, height: s }; } },
+      handleCode,
+      function () {}
+    ).then(function () {
+      state.running = true;
+      $('startBtn').classList.add('hidden');
+      $('stopBtn').classList.remove('hidden');
+      keepAwake();
+    }).catch(function (err) {
+      $('startBtn').disabled = false;
+      var m = String(err || '');
+      if (/NotAllowed|Permission/i.test(m)) showMsg('카메라 권한이 거부되었습니다. 브라우저 주소창의 자물쇠를 눌러 카메라를 허용해 주세요.');
+      else if (/NotFound|Devices/i.test(m)) showMsg('카메라를 찾지 못했습니다. 다른 기기에서 열어 주세요.');
+      else showMsg('카메라를 시작하지 못했습니다: ' + m.slice(0, 120));
+    });
+  }
+
+  function stopScanner() {
+    if (!state.scanner || !state.running) return;
+    state.scanner.stop().then(function () {
+      state.running = false;
+      $('startBtn').classList.remove('hidden');
+      $('startBtn').disabled = false;
+      $('stopBtn').classList.add('hidden');
+      releaseAwake();
+    }).catch(function () {
+      state.running = false;
+      $('startBtn').classList.remove('hidden');
+      $('stopBtn').classList.add('hidden');
+    });
+  }
+
+  function keepAwake() {
+    try {
+      if ('wakeLock' in navigator && !state.wakeLock) {
+        navigator.wakeLock.request('screen').then(function (l) { state.wakeLock = l; }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+  function releaseAwake() {
+    try {
+      if (state.wakeLock) { state.wakeLock.release(); state.wakeLock = null; }
+    } catch (e) {}
+  }
+
+  function boot() {
+    var params = new URLSearchParams(location.search);
+    var wanted = params.get('service') || '';
+    var saved = KYSPC.read(KYSPC.SERVICE_KEY);
+    KYSPC.api({ api: 'meta' }).then(function (r) {
+      state.services = (r && r.ok && r.services) ? r.services : [];
+      var ids = state.services.map(function (s) { return s.id; });
+      if (wanted && ids.indexOf(wanted) >= 0) state.serviceId = wanted;
+      else if (saved && ids.indexOf(saved) >= 0) state.serviceId = saved;
+      else state.serviceId = KYSPC.pickService(state.services);
+      renderServices();
+    }).catch(function () {
+      $('services').innerHTML = '<span class="hint">예배 정보를 불러오지 못했습니다. 새로고침해 주세요.</span>';
+    });
+
+    $('startBtn').onclick = startScanner;
+    $('stopBtn').onclick = stopScanner;
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
