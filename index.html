@@ -359,7 +359,7 @@
     $('pickCard').classList.add('hidden');
     $('doneCard').classList.add('hidden');
     $('formCard').classList.remove('hidden');
-    if (prefillName) $('nameInput').value = prefillName;
+    if (prefillName !== undefined) $('nameInput').value = prefillName || '';
     setTimeout(function () { $('nameInput').focus(); }, 120);
   }
 
