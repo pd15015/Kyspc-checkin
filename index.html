@@ -533,9 +533,20 @@
     KYSPC.api({ api: 'meta' }).then(function (r) {
       state.services = (r && r.ok && r.services) ? r.services : [];
       var ids = state.services.map(function (s) { return s.id; });
-      if (wanted && ids.indexOf(wanted) >= 0) state.serviceId = wanted;
-      else if (savedService && ids.indexOf(savedService) >= 0) state.serviceId = savedService;
-      else state.serviceId = KYSPC.pickService(state.services);
+      if (wanted && ids.indexOf(wanted) >= 0) {
+        // 예배별 전용 태그(?service=...)는 그 예배로 고정
+        state.serviceId = wanted;
+      } else if (state.auto) {
+        // 일반 NFC 태그(?auto=1): 지난주에 고른 예배가 아니라 지금 요일·시간에 맞는 예배
+        state.serviceId = KYSPC.pickService(state.services);
+      } else if (savedService && ids.indexOf(savedService) >= 0) {
+        state.serviceId = savedService;
+      } else {
+        state.serviceId = KYSPC.pickService(state.services);
+      }
+      if (!state.serviceId && ids.length) state.serviceId = ids[0];
+      var svcLabel = document.querySelector('#serviceCard .label');
+      if (svcLabel && state.auto && !wanted) svcLabel.textContent = '예배 선택 · 지금 시간에 맞춰 자동 선택';
       renderServices();
 
       var savedQr = KYSPC.read(KYSPC.QR_KEY);

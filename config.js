@@ -103,6 +103,7 @@ var KYSPC = (function () {
     var wd = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[parts.weekday];
     var hour = parseInt(parts.hour, 10);
     var minute = parseInt(parts.minute, 10);
+    if (hour === 24) hour = 0;   // 자정을 24시로 주는 브라우저가 있다.
     if (isNaN(hour)) hour = new Date().getHours();
     if (isNaN(minute)) minute = new Date().getMinutes();
     return { weekday: wd === undefined ? new Date().getDay() : wd, minutes: hour * 60 + minute };
@@ -114,6 +115,15 @@ var KYSPC = (function () {
     if (!m) return null;
     return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
   }
+
+  /*  성도는 보통 예배 시작 30~60분 전에 도착한다. 그래서 예배마다
+   *  [시작 EARLY_BEFORE분 전 ~ 시작 LATE_AFTER분 후]를 그 예배의 시간대로 본다.
+   *  - 8:20에 오면 1부(8:00) — 20분 늦은 정도는 1부로 본다.
+   *  - 8:50에 오면 2부(9:30) — 1부는 50분 지났으니 다가오는 2부로 본다.
+   *  - 시간대 밖(이른 아침·늦은 오후)이면 가장 가까운 예배를 고른다.
+   */
+  var EARLY_BEFORE = 60;
+  var LATE_AFTER = 30;
 
   /* 지금 시각에 맞는 예배를 고른다. */
   function pickService(services) {
@@ -141,15 +151,32 @@ var KYSPC = (function () {
       return first;
     }
     // 주일: 시각에 맞춰 1·2·3부
-    var best = '';
-    var bestGap = Infinity;
+    var timed = [];
     list.forEach(function (s) {
       var t = serviceMinutes(s.name);
-      if (t === null) return;
-      var gap = Math.abs(now.minutes - t);
+      if (t !== null) timed.push({ id: s.id, t: t });
+    });
+    if (!timed.length) return list[0].id;
+
+    // 1) 지금이 어느 예배의 시간대에 들어가는지 (겹치면 먼저 시작한 예배가 가져간다)
+    var inWindow = '';
+    var windowT = Infinity;
+    timed.forEach(function (s) {
+      if (now.minutes >= s.t - EARLY_BEFORE && now.minutes <= s.t + LATE_AFTER && s.t < windowT) {
+        inWindow = s.id;
+        windowT = s.t;
+      }
+    });
+    if (inWindow) return inWindow;
+
+    // 2) 시간대 밖이면 가장 가까운 예배
+    var best = timed[0].id;
+    var bestGap = Math.abs(now.minutes - timed[0].t);
+    timed.slice(1).forEach(function (s) {
+      var gap = Math.abs(now.minutes - s.t);
       if (gap < bestGap) { bestGap = gap; best = s.id; }
     });
-    return best || list[0].id;
+    return best;
   }
 
   /* QR 코드 SVG 생성 (qrcode-generator CDN 사용) */
