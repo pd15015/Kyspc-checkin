@@ -150,10 +150,12 @@ var KYSPC = (function () {
       var first = byName('1부') || list[0].id;
       return first;
     }
-    // 주일: 시각에 맞춰 1·2·3부
+    // 주일: 시각에 맞춰 1·2·3부 (수요·토요 예배는 주일 선택에서 뺀다)
     var timed = [];
     list.forEach(function (s) {
-      var t = serviceMinutes(s.name);
+      var name = String(s.name || '');
+      if (name.indexOf('수요') >= 0 || name.indexOf('토요') >= 0) return;
+      var t = serviceMinutes(name);
       if (t !== null) timed.push({ id: s.id, t: t });
     });
     if (!timed.length) return list[0].id;
