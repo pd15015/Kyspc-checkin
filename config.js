@@ -1,6 +1,9 @@
 /* KYSPC 체크인 공통 스크립트
- * - Apps Script 웹앱(출석부)의 체크인 API를 JSONP로 호출한다.
- *   (JSONP는 카카오톡/네이버 인앱 브라우저에서도 CORS 문제 없이 동작한다.)
+ * - Apps Script 웹앱(출석부)의 체크인 API를 호출한다.
+ *   1) fetch(GET, CORS)를 먼저 시도하고,
+ *   2) 실패하면 JSONP(script 태그)로 폴백한다.
+ *   (JSONP는 CORS가 막힌 인앱 브라우저에서도 동작하고, fetch는 JSONP가
+ *    막히거나 느린 모바일 브라우저에서 더 안정적이다.)
  * - 명단·사진·전화번호·주소는 이 화면으로 절대 내려오지 않는다.
  */
 var KYSPC = (function () {
@@ -11,6 +14,48 @@ var KYSPC = (function () {
   var TZ = 'America/New_York';
 
   var seq = 0;
+
+  function buildQuery(params) {
+    var qs = [];
+    Object.keys(params || {}).forEach(function (k) {
+      if (params[k] === undefined || params[k] === null || params[k] === '') return;
+      qs.push(encodeURIComponent(k) + '=' + encodeURIComponent(params[k]));
+    });
+    return qs.join('&');
+  }
+
+  /* 읽기 요청: fetch(GET, CORS). Apps Script는 script.google.com에서
+   * script.googleusercontent.com으로 302를 주는데 두 응답 모두
+   * Access-Control-Allow-Origin: * 라서 브라우저 fetch가 그대로 따라갈 수 있다.
+   * 20초 안에 응답이 없으면 AbortController로 끊는다. */
+  function getFetch(params, timeoutMs) {
+    var url = API_URL + '?' + buildQuery(params) + '&_=' + Date.now();
+    var opts = {
+      method: 'GET',
+      mode: 'cors',
+      credentials: 'omit',
+      redirect: 'follow',
+      cache: 'no-store'
+    };
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    if (ctrl) opts.signal = ctrl.signal;
+
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () {
+        if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+        reject(new Error('timeout'));
+      }, timeoutMs || 20000);
+      fetch(url, opts).then(function (r) { clearTimeout(timer); resolve(r); },
+        function (err) { clearTimeout(timer); reject(err); });
+    }).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.text();
+    }).then(function (text) {
+      var data = JSON.parse(text);
+      if (!data || typeof data.ok === 'undefined') throw new Error('bad response');
+      return data;
+    });
+  }
 
   function jsonp(params, timeoutMs) {
     return new Promise(function (resolve) {
@@ -43,19 +88,22 @@ var KYSPC = (function () {
         resolve({ ok: false, error: '인터넷 연결을 확인해 주세요.' });
       };
 
-      var qs = [];
-      Object.keys(params || {}).forEach(function (k) {
-        if (params[k] === undefined || params[k] === null || params[k] === '') return;
-        qs.push(encodeURIComponent(k) + '=' + encodeURIComponent(params[k]));
-      });
-      qs.push('callback=' + encodeURIComponent(name));
-      script.src = API_URL + '?' + qs.join('&');
+      var qs = buildQuery(params);
+      script.src = API_URL + '?' + (qs ? qs + '&' : '') + 'callback=' + encodeURIComponent(name);
       script.async = true;
       document.head.appendChild(script);
     });
   }
 
-  /* POST(text/plain JSON) 방식. JSONP가 막힌 환경을 위한 보조 경로. */  function post(params) {
+  /* 읽기 한 번: fetch 먼저, 막히면 예전 방식(JSONP script)으로 폴백. */
+  function api(params, timeoutMs) {
+    return getFetch(params, timeoutMs).catch(function () {
+      return jsonp(params, timeoutMs);
+    });
+  }
+
+  /* POST(text/plain JSON) 방식. GET이 막힌 환경을 위한 보조 경로. */
+  function post(params) {
     return fetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -67,7 +115,7 @@ var KYSPC = (function () {
   /* 예배 시간대에는 동시 접속이 몰려 잠금 대기 오류가 날 수 있다. 그때만 짧게 다시 시도한다. */
   function apiRetry(params, tries) {
     var left = tries || 3;
-    return jsonp(params).then(function (r) {
+    return api(params).then(function (r) {
       var msg = String((r && r.error) || '');
       var retriable = r && !r.ok && (r.timeout || msg.indexOf('잠시 후') >= 0 || msg.indexOf('인터넷') >= 0);
       if (retriable && left > 1) {
@@ -273,8 +321,10 @@ var KYSPC = (function () {
     QR_KEY: QR_KEY,
     NAME_KEY: NAME_KEY,
     SERVICE_KEY: SERVICE_KEY,
-    api: jsonp,
+    api: api,
     apiRetry: apiRetry,
+    getFetch: getFetch,
+    jsonp: jsonp,
     post: post,
     today: today,
     nowInNY: nowInNY,
