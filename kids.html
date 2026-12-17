@@ -799,8 +799,17 @@
     updateHeader();
     loadMeta();
     var savedPin = KYSPC.read(PIN_KEY);
-    if (savedPin) loadRoster(savedPin);
-    else { state.loading = true; }
+    if (savedPin) {
+      // 기억된 번호가 있으면 잠금 화면 대신 명단을 바로 불러오는 화면을 보여 준다.
+      state.loading = true;
+      $('gate').classList.add('hidden');
+      $('app').classList.remove('hidden');
+      $('lockBtn').classList.remove('hidden');
+      renderGrid();
+      loadRoster(savedPin);
+    } else {
+      state.loading = true;
+    }
   }
 
   boot();
