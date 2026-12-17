@@ -489,7 +489,7 @@
       : (on ? ((rec && rec.a ? '이미 출석 ' : '✓ 출석완료 ') + (rec && rec.t ? rec.t : ''))
         : (err || '눌러서 출석'));
     return '<button type="button" class="' + cls + '" data-id="' + esc(m.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
-      '<span class="tick">✓</span>' +
+      '<span class="tick" aria-hidden="true">✓</span>' +
       '<span class="nm">' + esc(m.name) + '</span>' +
       '<span class="mt">' + badgeOf(m) + (m.role ? '<span class="age">' + esc(m.role) + '</span>' : '') + '</span>' +
       '<span class="state">' + esc(stateText) + '</span>' +
