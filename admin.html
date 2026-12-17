@@ -25,6 +25,12 @@
   header h1 { margin: 0; font-size: 18px; }
   header .brand { font-size: 11px; letter-spacing: 0.14em; opacity: 0.75; }
   header a { color: #cfd8ea; font-size: 13px; text-decoration: none; }
+  header .hdlinks { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; text-align: right; flex: 0 0 auto; }
+  header .hdlinks a { border-bottom: 1px solid rgba(207,216,234,0.35); padding-bottom: 1px; }
+  @media (max-width: 560px) {
+    header { flex-wrap: wrap; }
+    header .hdlinks { flex-direction: row; flex-wrap: wrap; gap: 4px 12px; }
+  }
   main { max-width: 1000px; margin: 0 auto; padding: 16px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
   h2 { font-size: 16px; margin: 0 0 4px; }
@@ -124,7 +130,10 @@
     <div class="brand">KYSPC · 관리자</div>
     <h1>출석 QR 발급 · 포스터</h1>
   </div>
-  <a href="index.html">성도용 체크인 화면 →</a>
+  <div class="hdlinks">
+    <a href="kids.html">주일학교 교사용 출석 →</a>
+    <a href="index.html">성도용 체크인 화면 →</a>
+  </div>
 </header>
 
 <main>

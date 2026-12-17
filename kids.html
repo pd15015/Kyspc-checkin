@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1b2a4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>KYSPC 주일학교 출석 · 교사용</title>
+<style>
+  :root {
+    --navy: #1b2a4a;
+    --navy-soft: #2b3e66;
+    --gold: #c9a227;
+    --bg: #f2f5fa;
+    --card: #ffffff;
+    --line: #e3e8f0;
+    --text: #1c2333;
+    --muted: #6b7688;
+    --ok: #1f8a54;
+    --ok-soft: #e7f6ee;
+    --way: #2f5eb5;
+    --land: #b8722c;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+    padding: 0 0 calc(26px + env(safe-area-inset-bottom));
+    -webkit-text-size-adjust: 100%;
+  }
+  /* ── 머리말 ───────────────────────────── */
+  header {
+    position: relative;
+    background:
+      radial-gradient(120% 90% at 88% -10%, rgba(201,162,39,0.30) 0%, rgba(201,162,39,0) 55%),
+      linear-gradient(158deg, #16233d 0%, #22345a 58%, #2b4068 100%);
+    color: #fff;
+    padding: calc(16px + env(safe-area-inset-top)) 20px 20px;
+    border-bottom: 4px solid var(--gold);
+    overflow: hidden;
+  }
+  .hdr-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .brand { font-size: 11px; letter-spacing: 0.18em; opacity: 0.72; text-transform: uppercase; }
+  header h1 { margin: 5px 0 3px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  header h1 .soft { font-weight: 500; opacity: 0.8; font-size: 15px; }
+  .dateline { font-size: 13px; opacity: 0.82; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .dateline b { font-weight: 700; }
+  .pill-svc {
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    background: rgba(201,162,39,0.22); border: 1px solid rgba(201,162,39,0.5);
+    color: #f6e4a8; font-size: 12px; font-weight: 700;
+  }
+  .lockbtn {
+    flex: 0 0 auto; border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.10);
+    color: #e8eefb; font-size: 12.5px; font-weight: 700; border-radius: 10px;
+    padding: 8px 11px; cursor: pointer; backdrop-filter: blur(4px);
+  }
+  main { padding: 14px 14px 0; max-width: 1080px; margin: 0 auto; }
+
+  /* ── 카드 공통 ─────────────────────────── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: 0 2px 12px rgba(27, 42, 74, 0.055);
+    margin-bottom: 12px;
+  }
+  .label { font-size: 12px; font-weight: 800; color: var(--muted); letter-spacing: 0.06em; margin-bottom: 8px; text-transform: uppercase; }
+
+  /* ── 잠금 ─────────────────────────────── */
+  #gate { max-width: 400px; margin: 34px auto 0; }
+  #gate h2 { margin: 0 0 4px; font-size: 19px; }
+  #gate .hint { font-size: 13px; color: var(--muted); margin: 0 0 14px; line-height: 1.55; }
+  .pin-row { display: flex; gap: 9px; }
+  .pin-row input { flex: 1 1 auto; letter-spacing: 0.35em; text-align: center; font-size: 19px; font-weight: 700; }
+  input[type="password"], input[type="search"], input[type="text"] {
+    width: 100%; padding: 14px 13px; font-size: 16px;
+    border: 1.5px solid var(--line); border-radius: 13px;
+    background: #fbfcfe; color: var(--text); outline: none;
+    -webkit-appearance: none; appearance: none;
+  }
+  input:focus { border-color: var(--navy-soft); background: #fff; }
+  .btn {
+    display: inline-block; padding: 14px 18px; font-size: 15.5px; font-weight: 800;
+    border: 0; border-radius: 13px; background: var(--navy); color: #fff; cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:disabled { opacity: 0.55; cursor: default; }
+  .btn.gold { background: var(--gold); color: #231d00; }
+  .btn.ghost { background: #fff; color: var(--navy-soft); border: 1.5px solid var(--line); font-size: 14px; padding: 12px 14px; }
+  .msg { font-size: 13.5px; padding: 11px 13px; border-radius: 12px; margin-top: 12px; display: none; }
+  .msg.show { display: block; background: #fdeceb; color: #a3312a; border: 1px solid #f6cfcc; }
+  .msg.info { background: #eef3ff; color: #27407a; border-color: #d5e0fb; }
+
+  /* ── 예배 고르기 ──────────────────────── */
+  .services { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+  .svc {
+    padding: 11px 8px; border-radius: 12px; border: 1.5px solid var(--line);
+    background: #fbfcfe; font-size: 14px; font-weight: 700; color: var(--navy-soft);
+    cursor: pointer; text-align: center; line-height: 1.25;
+  }
+  .svc[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+  /* ── 탭 (붙박이) ──────────────────────── */
+  .stickybar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(242,245,250,0.93);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    padding: 8px 0; margin: -4px 0 6px;
+  }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tab {
+    position: relative; text-align: left; cursor: pointer;
+    border: 1.5px solid var(--line); background: #fff; color: var(--navy-soft);
+    border-radius: 15px; padding: 10px 12px 9px;
+    box-shadow: 0 1px 6px rgba(27,42,74,0.04);
+    overflow: hidden;
+  }
+  .tab .tname { display: block; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+  .tab .tsub { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin-top: 1px; }
+  .tab .tcnt { display: block; font-size: 12.5px; font-weight: 800; margin-top: 5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tab[aria-selected="true"][data-tab="way"] { background: var(--way); border-color: var(--way); color: #fff; }
+  .tab[aria-selected="true"][data-tab="land"] { background: var(--land); border-color: var(--land); color: #fff; }
+  .tab[aria-selected="true"] .tsub { color: rgba(255,255,255,0.82); }
+  .tab[aria-selected="true"] .tcnt { color: #fff; }
+  .tab::after {
+    content: ""; position: absolute; right: -18px; bottom: -26px;
+    width: 68px; height: 68px; border-radius: 50%;
+    background: rgba(255,255,255,0.10); opacity: 0; transition: opacity .2s;
+  }
+  .tab[aria-selected="true"]::after { opacity: 1; }
+
+  /* ── 검색·요약 ────────────────────────── */
+  .searchrow { display: flex; gap: 8px; align-items: center; }
+  .searchrow .qwrap { position: relative; flex: 1 1 auto; }
+  .searchrow input[type="search"] { padding-left: 38px; }
+  .searchrow .mag { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 15px; opacity: 0.45; }
+  .filters { display: flex; gap: 6px; margin-top: 10px; }
+  .filters button {
+    flex: 1 1 auto; cursor: pointer; border: 1.5px solid var(--line); background: #fbfcfe;
+    color: var(--muted); font-size: 13px; font-weight: 700; padding: 9px 6px; border-radius: 11px;
+  }
+  .filters button[aria-pressed="true"] { background: #eef3ff; border-color: #c8d8fb; color: var(--navy); }
+
+  .summary { margin: 2px 2px 10px; }
+  .sumrow { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .sumrow .big { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+  .sumrow .big b { font-size: 22px; color: var(--ok); font-variant-numeric: tabular-nums; }
+  .sumrow .right { font-size: 12.5px; color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; border-radius: 99px; background: #e2e8f2; overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #2fa96a, #1f8a54); transition: width .35s ease; }
+  .offday {
+    font-size: 12.5px; line-height: 1.5; color: #6a5320; background: #fff8e6;
+    border: 1px solid #f1e0b0; border-radius: 12px; padding: 10px 12px; margin: 0 0 10px;
+  }
+
+  /* ── 아이 카드 ────────────────────────── */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: 9px; }
+  .kid {
+    position: relative; display: block; width: 100%; text-align: left; cursor: pointer;
+    border: 1.5px solid var(--line); background: #fff; color: var(--text);
+    border-radius: 16px; padding: 11px 12px 10px; min-height: 96px;
+    box-shadow: 0 1px 5px rgba(27,42,74,0.05);
+    transition: transform .12s ease, box-shadow .12s ease, background .18s, border-color .18s;
+  }
+  .kid:active { transform: scale(0.975); }
+  .kid .nm { display: block; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; padding-right: 24px; word-break: keep-all; }
+  .kid .mt { display: flex; align-items: center; gap: 6px; margin-top: 7px; min-height: 18px; flex-wrap: wrap; }
+  .kid .age { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .kid .bdg { font-style: normal; font-size: 10.5px; font-weight: 800; letter-spacing: 0.02em; padding: 2px 7px; border-radius: 999px; }
+  .kid .bdg.baby { background: #fdeee6; color: #a9552a; border: 1px solid #f4d6c6; }
+  .kid .bdg.kind { background: #eef1fd; color: #3b4a9c; border: 1px solid #d8ddf6; }
+  .kid .state { display: block; font-size: 12px; font-weight: 700; color: #9aa4b6; margin-top: 6px; }
+  .kid .tick {
+    position: absolute; top: 10px; right: 10px;
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid #dde3ee; background: #fff;
+    font-size: 13px; line-height: 18px; text-align: center; color: transparent;
+    transition: all .18s ease;
+  }
+  /* 출석 완료 */
+  .kid.on {
+    background: linear-gradient(180deg, #f3fbf7 0%, #eaf7f0 100%);
+    border-color: #9fd9bb; box-shadow: 0 2px 10px rgba(31,138,84,0.13);
+  }
+  .kid.on .nm { color: #14663d; }
+  .kid.on .tick { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .kid.on .state { color: var(--ok); }
+  .kid.on .age { color: #4c7a63; }
+  .kid.on::before {
+    content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px;
+    border-radius: 0 4px 4px 0; background: var(--ok);
+  }
+  /* 저장 중 */
+  .kid.busy { border-color: #c8d8fb; background: #f7faff; }
+  .kid.busy .tick { border-color: #b9cdf5; border-top-color: var(--way); animation: spin .8s linear infinite; }
+  .kid.busy .state { color: var(--way); }
+  /* 오류 */
+  .kid.err { border-color: #f0bdb7; background: #fff7f6; animation: shake .32s ease; }
+  .kid.err .state { color: #a3312a; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
+  @keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  .kid.on .tick { animation: pop .22s ease; }
+
+  /* ── 빈 상태·안내 ─────────────────────── */
+  .empty { text-align: center; color: var(--muted); font-size: 14px; padding: 34px 10px; line-height: 1.7; }
+  .empty .em { display: block; font-size: 30px; margin-bottom: 8px; opacity: 0.8; }
+  .loading { text-align: center; color: var(--muted); font-size: 14px; padding: 30px 0; }
+  .spinner {
+    width: 26px; height: 26px; margin: 0 auto 10px;
+    border: 3px solid #dfe5ef; border-top-color: var(--navy);
+    border-radius: 50%; animation: spin .9s linear infinite;
+  }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 16px 14px 8px; line-height: 1.8; }
+  footer .tools { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  footer a { color: var(--navy-soft); text-decoration: none; font-weight: 700; }
+
+  /* ── 알림 ─────────────────────────────── */
+  #toast {
+    position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 18px); opacity: 0; pointer-events: none;
+    background: #16233d; color: #fff; font-size: 14px; font-weight: 700;
+    padding: 12px 18px; border-radius: 999px; max-width: calc(100vw - 32px);
+    box-shadow: 0 8px 24px rgba(15,22,38,0.28); z-index: 90;
+    transition: opacity .2s, transform .2s; text-align: center; line-height: 1.4;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast.bad { background: #8d2b23; }
+  #toast.good { background: #14663d; }
+  .hidden { display: none !important; }
+
+  @media (max-width: 360px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+    .kid .nm { font-size: 15.5px; }
+    header h1 { font-size: 19px; }
+  }
+  @media (min-width: 720px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 11px; }
+    .kid { min-height: 104px; }
+    .kid .nm { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-row">
+    <div>
+      <div class="brand">KYSPC · 주일학교</div>
+      <h1>출석 한 번에 <span class="soft">교사용</span></h1>
+      <div class="dateline"><b id="dateText">오늘</b><span id="svcPill" class="pill-svc">예배 확인 중</span></div>
+    </div>
+    <button class="lockbtn hidden" id="lockBtn" type="button">잠금</button>
+  </div>
+</header>
+
+<main>
+  <!-- 잠금 -->
+  <section id="gate">
+    <div class="card">
+      <h2>교사용 잠금 번호</h2>
+      <p class="hint">출석부 잠금 번호를 한 번만 입력하면, 이 기기에서는 다음부터 바로 열립니다.</p>
+      <div class="pin-row">
+        <input type="password" id="pinInput" inputmode="numeric" autocomplete="off" placeholder="•••••" maxlength="12">
+        <button class="btn" id="pinBtn" type="button">열기</button>
+      </div>
+      <div class="msg" id="gateMsg"></div>
+    </div>
+  </section>
+
+  <!-- 본 화면 -->
+  <div id="app" class="hidden">
+    <section class="card">
+      <div class="label">예배</div>
+      <div class="services" id="services"></div>
+    </section>
+
+    <div class="stickybar">
+      <div class="tabs">
+        <button class="tab" type="button" data-tab="way" aria-selected="true">
+          <span class="tname">바이블웨이</span>
+          <span class="tsub">유초등부</span>
+          <span class="tcnt" id="cntWay">– / –</span>
+        </button>
+        <button class="tab" type="button" data-tab="land" aria-selected="false">
+          <span class="tname">바이블랜드</span>
+          <span class="tsub">영유아부 · 유치부</span>
+          <span class="tcnt" id="cntLand">– / –</span>
+        </button>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="searchrow">
+        <div class="qwrap">
+          <span class="mag">🔍</span>
+          <input type="search" id="qInput" placeholder="이름으로 찾기" autocomplete="off" enterkeyhint="search">
+        </div>
+      </div>
+      <div class="filters" id="filters">
+        <button type="button" data-f="all" aria-pressed="true">전체</button>
+        <button type="button" data-f="absent" aria-pressed="false">미출석</button>
+        <button type="button" data-f="present" aria-pressed="false">출석</button>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="sumrow">
+        <span class="big">출석 <b id="sumN">0</b> / <span id="sumM">0</span>명</span>
+        <span class="right" id="sumPct">0%</span>
+      </div>
+      <div class="bar"><i id="sumBar"></i></div>
+    </div>
+    <div class="offday hidden" id="offdayNote"></div>
+
+    <div id="gridBox">
+      <div class="loading" id="gridLoading"><div class="spinner"></div>명단을 불러오는 중…</div>
+      <div class="grid hidden" id="grid"></div>
+      <div class="empty hidden" id="emptyBox"></div>
+    </div>
+
+    <footer>
+      <div class="tools">
+        <button class="btn ghost" id="reloadBtn" type="button">명단 새로고침</button>
+        <a class="btn ghost" href="admin.html">관리자 화면</a>
+      </div>
+      카드를 한 번 누르면 그 자리에서 출석이 기록됩니다.<br>
+      잘못 눌렀을 때는 출석부 시트의 <b>Attendance</b> 탭에서 그 줄을 지워 주세요.
+    </footer>
+  </div>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  var WAY = ['유초등부'];
+  var LAND = ['영유아부', '유치부'];
+  var PIN_KEY = 'kyspc_kids_pin';
+  var SVC_KEY = 'kyspc_kids_svc';
+  var ATT_KEY = 'kyspc_kids_att';
+  var TAB_KEY = 'kyspc_kids_tab';
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var state = {
+    pin: '',
+    members: [],
+    services: [],
+    svc: '',
+    tab: 'way',
+    q: '',
+    filter: 'all',
+    att: {},          // { "yyyy-mm-dd|svcId": { memberId: { t: "9:12", a: false } } }
+    busy: {},         // memberId -> true
+    errs: {},         // memberId -> 메시지
+    loading: true,
+    loadErr: ''
+  };
+
+  /* ── 작은 도구 ─────────────────────────── */
+  function toast(text, kind) {
+    var t = $('toast');
+    t.textContent = text;
+    t.className = 'show' + (kind ? ' ' + kind : '');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(function () { t.className = ''; }, 2600);
+  }
+  function norm(s) { return String(s || '').replace(/\s+/g, ''); }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+  function hhmm() {
+    var n = KYSPC.nowInNY();
+    var h = Math.floor(n.minutes / 60), m = n.minutes % 60;
+    return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* ── 출석 표시 저장(localStorage) ───────── */
+  function attKey() { return KYSPC.today() + '|' + state.svc; }
+  function attMap() { return state.att[attKey()] || {}; }
+  function isOn(id) { return !!attMap()[id]; }
+
+  function loadAtt() {
+    try { state.att = JSON.parse(KYSPC.read(ATT_KEY) || '{}') || {}; } catch (e) { state.att = {}; }
+    pruneAtt();
+  }
+  function saveAtt() {
+    try { localStorage.setItem(ATT_KEY, JSON.stringify(state.att)); } catch (e) {}
+  }
+  /* 최근 14일치만 남긴다. */
+  function pruneAtt() {
+    var cutoff = Date.now() - 14 * 24 * 3600 * 1000;
+    var keep = {};
+    Object.keys(state.att).forEach(function (k) {
+      var d = String(k.split('|')[0] || '');
+      var t = new Date(d + 'T12:00:00').getTime();
+      if (!isNaN(t) && t >= cutoff) keep[k] = state.att[k];
+    });
+    // 최근 14일이어도 주일 2번 + 여유분만 남긴다.
+    var keys = Object.keys(keep).sort().reverse().slice(0, 8);
+    var out = {};
+    keys.forEach(function (k) { out[k] = keep[k]; });
+    state.att = out;
+  }
+  function markOn(id, already) {
+    var key = attKey();
+    if (!state.att[key]) state.att[key] = {};
+    state.att[key][id] = { t: hhmm(), a: !!already };
+    saveAtt();
+  }
+
+  /* ── 명단 ─────────────────────────────── */
+  function deptsOf(tab) { return tab === 'land' ? LAND : WAY; }
+  function groupOf(m) { return LAND.indexOf(m.dept) >= 0 ? 'land' : (WAY.indexOf(m.dept) >= 0 ? 'way' : ''); }
+
+  function rosterOf(tab) {
+    var depts = deptsOf(tab);
+    return state.members.filter(function (m) { return depts.indexOf(m.dept) >= 0; });
+  }
+
+  function sortedRoster(tab) {
+    var list = rosterOf(tab).slice();
+    list.sort(function (a, b) {
+      var c = norm(a.name).localeCompare(norm(b.name), 'ko');
+      if (c) return c;
+      return String(a.dept).localeCompare(String(b.dept), 'ko');
+    });
+    return list;
+  }
+
+  function badgeOf(m) {
+    if (m.dept === '영유아부') return '<i class="bdg baby">영유아</i>';
+    if (m.dept === '유치부') return '<i class="bdg kind">유치</i>';
+    return '';
+  }
+
+  /* ── 그리기 ───────────────────────────── */
+  function paintCounts() {
+    [['way', 'cntWay'], ['land', 'cntLand']].forEach(function (pair) {
+      var list = rosterOf(pair[0]);
+      var on = 0;
+      list.forEach(function (m) { if (isOn(m.id)) on++; });
+      $(pair[1]).textContent = on + ' / ' + list.length;
+    });
+    var list = rosterOf(state.tab);
+    var on = 0;
+    list.forEach(function (m) { if (isOn(m.id)) on++; });
+    $('sumN').textContent = String(on);
+    $('sumM').textContent = String(list.length);
+    var pct = list.length ? Math.round(on / list.length * 100) : 0;
+    $('sumPct').textContent = pct + '%';
+    $('sumBar').style.width = pct + '%';
+  }
+
+  function visibleList() {
+    var q = norm(state.q);
+    var list = sortedRoster(state.tab);
+    if (q) {
+      list = list.filter(function (m) {
+        return norm(m.name).toLowerCase().indexOf(q.toLowerCase()) >= 0;
+      });
+    }
+    if (state.filter === 'absent') list = list.filter(function (m) { return !isOn(m.id); });
+    if (state.filter === 'present') list = list.filter(function (m) { return isOn(m.id); });
+    return list;
+  }
+
+  function cardHtml(m) {
+    var on = isOn(m.id);
+    var busy = !!state.busy[m.id];
+    var err = state.errs[m.id] || '';
+    var cls = 'kid' + (on ? ' on' : '') + (busy ? ' busy' : '') + (err ? ' err' : '');
+    var rec = attMap()[m.id];
+    var stateText = busy ? '기록 중…'
+      : (on ? ((rec && rec.a ? '이미 출석 ' : '✓ 출석완료 ') + (rec && rec.t ? rec.t : ''))
+        : (err || '눌러서 출석'));
+    return '<button type="button" class="' + cls + '" data-id="' + esc(m.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      '<span class="tick">✓</span>' +
+      '<span class="nm">' + esc(m.name) + '</span>' +
+      '<span class="mt">' + badgeOf(m) + (m.role ? '<span class="age">' + esc(m.role) + '</span>' : '') + '</span>' +
+      '<span class="state">' + esc(stateText) + '</span>' +
+      '</button>';
+  }
+
+  function renderGrid() {
+    if (state.loading) {
+      $('gridLoading').classList.remove('hidden');
+      $('grid').classList.add('hidden');
+      $('emptyBox').classList.add('hidden');
+      return;
+    }
+    $('gridLoading').classList.add('hidden');
+    if (state.loadErr) {
+      $('grid').classList.add('hidden');
+      var box = $('emptyBox');
+      box.classList.remove('hidden');
+      box.innerHTML = '<span class="em">⚠️</span>' + esc(state.loadErr) +
+        '<br><br><button class="btn ghost" type="button" id="retryBtn">다시 시도</button>';
+      var rb = $('retryBtn');
+      if (rb) rb.onclick = function () { loadRoster(state.pin); };
+      return;
+    }
+    var list = visibleList();
+    if (!list.length) {
+      $('grid').classList.add('hidden');
+      var eb = $('emptyBox');
+      eb.classList.remove('hidden');
+      if (state.q) {
+        eb.innerHTML = '<span class="em">🔍</span>“' + esc(state.q) + '”에 맞는 이름이 없습니다.';
+      } else if (state.filter === 'present') {
+        eb.innerHTML = '<span class="em">🙌</span>아직 출석한 아이가 없습니다.';
+      } else if (state.filter === 'absent') {
+        eb.innerHTML = '<span class="em">🎉</span>모두 출석했습니다!';
+      } else {
+        eb.innerHTML = '<span class="em">👶</span>이 부서에 등록된 아이가 없습니다.';
+      }
+      return;
+    }
+    $('emptyBox').classList.add('hidden');
+    var g = $('grid');
+    g.classList.remove('hidden');
+    g.innerHTML = list.map(cardHtml).join('');
+  }
+
+  function paintCard(id) {
+    var el = document.querySelector('.kid[data-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+    if (!el) return;
+    var m = null;
+    for (var i = 0; i < state.members.length; i++) { if (state.members[i].id === id) { m = state.members[i]; break; } }
+    if (!m) return;
+    var wrap = document.createElement('div');
+    wrap.innerHTML = cardHtml(m);
+    var fresh = wrap.firstChild;
+    fresh.style.animation = 'none';
+    el.parentNode.replaceChild(fresh, el);
+  }
+
+  function renderServices() {
+    var box = $('services');
+    box.innerHTML = '';
+    state.services.forEach(function (s) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'svc';
+      b.textContent = s.name;
+      b.setAttribute('aria-pressed', String(String(s.id) === String(state.svc)));
+      b.onclick = function () {
+        if (String(state.svc) === String(s.id)) return;
+        state.svc = String(s.id);
+        KYSPC.store(SVC_KEY, state.svc);
+        renderServices();
+        updateHeader();
+        paintCounts();
+        renderGrid();
+      };
+      box.appendChild(b);
+    });
+    if (!state.services.length) {
+      box.innerHTML = '<div class="loading" style="grid-column:1/-1;padding:6px 0;">예배 정보를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</div>';
+    }
+  }
+
+  function updateHeader() {
+    $('dateText').textContent = KYSPC.prettyDate(KYSPC.today()) || KYSPC.today();
+    var name = '';
+    state.services.forEach(function (s) { if (String(s.id) === String(state.svc)) name = s.name; });
+    $('svcPill').textContent = name || '예배 선택';
+    var wd = KYSPC.nowInNY().weekday;
+    var note = $('offdayNote');
+    if (wd !== 0) {
+      note.classList.remove('hidden');
+      note.innerHTML = '오늘은 주일이 아닙니다. 카드를 누르면 <b>오늘 날짜</b>로 출석이 기록되니, 시험할 때만 눌러 주세요.';
+    } else {
+      note.classList.add('hidden');
+    }
+  }
+
+  function setTab(tab) {
+    state.tab = tab;
+    KYSPC.store(TAB_KEY, tab);
+    var btns = document.querySelectorAll('.tab');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-selected', String(btns[i].getAttribute('data-tab') === tab));
+    }
+    paintCounts();
+    renderGrid();
+  }
+
+  /* ── 출석 기록 ─────────────────────────── */
+  function checkIn(id) {
+    if (state.busy[id]) return;
+    var m = null;
+    for (var i = 0; i < state.members.length; i++) { if (state.members[i].id === id) { m = state.members[i]; break; } }
+    if (!m) return;
+    if (isOn(id)) {
+      var rec = attMap()[id];
+      toast(m.name + ' · 이미 출석 ' + ((rec && rec.t) || ''), 'good');
+      buzz(12);
+      return;
+    }
+    if (!state.svc) { toast('예배를 먼저 골라 주세요.', 'bad'); return; }
+    delete state.errs[id];
+    state.busy[id] = true;
+    paintCard(id);
+    KYSPC.apiRetry({ api: 'checkin_qr', serviceId: state.svc, qr: m.qrPayload, date: KYSPC.today() }, 3).then(function (r) {
+      delete state.busy[id];
+      if (r && r.ok) {
+        markOn(id, !!r.alreadyCheckedIn);
+        state.errs[id] = '';
+        KYSPC.beep(true);
+        buzz(28);
+        toast(r.alreadyCheckedIn
+          ? (r.name || m.name) + ' · 이미 출석 처리되어 있습니다'
+          : (r.name || m.name) + ' 출석 완료 ✓', 'good');
+      } else {
+        state.errs[id] = (r && r.error) ? String(r.error).slice(0, 24) : '기록하지 못했습니다';
+        KYSPC.beep(false);
+        toast((r && r.error) || '출석을 기록하지 못했습니다. 다시 눌러 주세요.', 'bad');
+      }
+      paintCounts();
+      if (state.filter !== 'all') renderGrid(); else paintCard(id);
+    }).catch(function () {
+      delete state.busy[id];
+      state.errs[id] = '연결을 확인해 주세요';
+      KYSPC.beep(false);
+      toast('인터넷 연결을 확인해 주세요.', 'bad');
+      if (state.filter !== 'all') renderGrid(); else paintCard(id);
+    });
+  }
+
+  /* ── 불러오기 ─────────────────────────── */
+  function loadMeta() {
+    return KYSPC.api({ api: 'meta' }).then(function (r) {
+      if (r && r.ok && r.services && r.services.length) state.services = r.services;
+      if (!state.svc) {
+        // 지금 요일·시각에 맞는 예배를 기본으로 고른다(지난주에 고른 예배를 그대로 쓰지 않음).
+        state.svc = KYSPC.pickService(state.services) || KYSPC.read(SVC_KEY) || (state.services[0] && state.services[0].id) || '';
+      }
+      renderServices();
+      updateHeader();
+      paintCounts();
+      renderGrid();
+    }).catch(function () {
+      renderServices();
+      updateHeader();
+    });
+  }
+
+  function loadRoster(pin) {
+    state.loading = true;
+    state.loadErr = '';
+    renderGrid();
+    return KYSPC.api({ api: 'admin_qr_list', pin: pin }).then(function (r) {
+      if (!r || !r.ok) {
+        if (r && String(r.error || '').indexOf('비밀번호') >= 0) {
+          state.loading = false;
+          state.loadErr = '';
+          lock('잠금 번호가 맞지 않습니다. 다시 입력해 주세요.');
+          return;
+        }
+        state.loading = false;
+        state.loadErr = (r && r.error) || '명단을 불러오지 못했습니다.';
+        renderGrid();
+        return;
+      }
+      state.pin = pin;
+      state.members = r.members || [];
+      state.loading = false;
+      state.loadErr = '';
+      $('gate').classList.add('hidden');
+      $('app').classList.remove('hidden');
+      $('lockBtn').classList.remove('hidden');
+      paintCounts();
+      renderGrid();
+    }).catch(function () {
+      state.loading = false;
+      state.loadErr = '인터넷 연결을 확인해 주세요.';
+      renderGrid();
+    });
+  }
+
+  function lock(message) {
+    state.pin = '';
+    state.members = [];
+    state.loading = true;
+    KYSPC.unstore(PIN_KEY);
+    $('app').classList.add('hidden');
+    $('lockBtn').classList.add('hidden');
+    $('gate').classList.remove('hidden');
+    $('pinInput').value = '';
+    var m = $('gateMsg');
+    if (message) {
+      m.textContent = message;
+      m.className = 'msg show';
+    } else {
+      m.className = 'msg';
+    }
+    try { $('pinInput').focus(); } catch (e) {}
+  }
+
+  function unlock() {
+    var pin = ($('pinInput').value || '').trim();
+    var m = $('gateMsg');
+    if (!pin) {
+      m.textContent = '잠금 번호를 입력해 주세요.';
+      m.className = 'msg show';
+      return;
+    }
+    m.textContent = '확인 중…';
+    m.className = 'msg show info';
+    $('pinBtn').disabled = true;
+    KYSPC.api({ api: 'admin_qr_list', pin: pin }).then(function (r) {
+      $('pinBtn').disabled = false;
+      if (r && r.ok) {
+        KYSPC.store(PIN_KEY, pin);
+        state.pin = pin;
+        state.members = r.members || [];
+        state.loading = false;
+        state.loadErr = '';
+        m.className = 'msg';
+        $('gate').classList.add('hidden');
+        $('app').classList.remove('hidden');
+        $('lockBtn').classList.remove('hidden');
+        paintCounts();
+        renderGrid();
+      } else {
+        m.textContent = (r && r.error) || '잠금 번호가 맞지 않습니다.';
+        m.className = 'msg show';
+      }
+    }).catch(function () {
+      $('pinBtn').disabled = false;
+      m.textContent = '인터넷 연결을 확인해 주세요.';
+      m.className = 'msg show';
+    });
+  }
+
+  /* ── 사건 연결 ─────────────────────────── */
+  function boot() {
+    loadAtt();
+    var savedTab = KYSPC.read(TAB_KEY);
+    if (savedTab === 'way' || savedTab === 'land') state.tab = savedTab;
+    setTab(state.tab);
+
+    $('pinBtn').onclick = unlock;
+    $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') unlock(); });
+
+    $('lockBtn').onclick = function () {
+      if (window.confirm('이 기기에서 잠금 번호를 지우고 잠글까요?')) lock('');
+    };
+
+    var tabs = document.querySelectorAll('.tab');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].onclick = function () { setTab(this.getAttribute('data-tab')); };
+    }
+
+    $('qInput').addEventListener('input', function () {
+      state.q = this.value || '';
+      renderGrid();
+    });
+
+    var fs = document.querySelectorAll('#filters button');
+    for (var j = 0; j < fs.length; j++) {
+      fs[j].onclick = function () {
+        state.filter = this.getAttribute('data-f');
+        for (var k = 0; k < fs.length; k++) {
+          fs[k].setAttribute('aria-pressed', String(fs[k] === this));
+        }
+        renderGrid();
+      };
+    }
+
+    $('grid').addEventListener('click', function (e) {
+      var el = e.target;
+      while (el && el !== this && !el.getAttribute('data-id')) el = el.parentNode;
+      if (el && el.getAttribute) {
+        var id = el.getAttribute('data-id');
+        if (id) checkIn(id);
+      }
+    });
+
+    $('reloadBtn').onclick = function () {
+      if (state.pin) { loadRoster(state.pin); toast('명단을 새로 불러옵니다.'); }
+    };
+
+    updateHeader();
+    loadMeta();
+    var savedPin = KYSPC.read(PIN_KEY);
+    if (savedPin) loadRoster(savedPin);
+    else { state.loading = true; }
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
