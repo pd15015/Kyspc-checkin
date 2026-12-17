@@ -581,9 +581,10 @@
     $('svcPill').textContent = name || '예배 선택';
     var wd = KYSPC.nowInNY().weekday;
     var note = $('offdayNote');
-    if (wd !== 0) {
+    // 바이블웨이·바이블랜드는 수요일(3)에만 모인다.
+    if (wd !== 3) {
       note.classList.remove('hidden');
-      note.innerHTML = '오늘은 주일이 아닙니다. 카드를 누르면 <b>오늘 날짜</b>로 출석이 기록되니, 시험할 때만 눌러 주세요.';
+      note.innerHTML = '오늘은 수요일이 아닙니다. 카드를 누르면 <b>오늘 날짜</b>로 출석이 기록되니, 시험할 때만 눌러 주세요.';
     } else {
       note.classList.add('hidden');
     }
@@ -643,12 +644,24 @@
   }
 
   /* ── 불러오기 ─────────────────────────── */
+  /* 수요예배 id (예: 수요(7:00)). 없으면 빈 문자열. */
+  function wedServiceId() {
+    var id = '';
+    state.services.forEach(function (s) {
+      if (id) return;
+      var name = String((s && s.name) || '');
+      if (name.indexOf('수요') >= 0) id = String(s.id);
+    });
+    return id;
+  }
+
   function loadMeta() {
     return KYSPC.api({ api: 'meta' }).then(function (r) {
       if (r && r.ok && r.services && r.services.length) state.services = r.services;
       if (!state.svc) {
-        // 지금 요일·시각에 맞는 예배를 기본으로 고른다(지난주에 고른 예배를 그대로 쓰지 않음).
-        state.svc = KYSPC.pickService(state.services) || KYSPC.read(SVC_KEY) || (state.services[0] && state.services[0].id) || '';
+        // 바이블웨이·바이블랜드는 수요일 모임이라 수요예배를 기본으로 고른다.
+        state.svc = wedServiceId() || KYSPC.pickService(state.services) ||
+          KYSPC.read(SVC_KEY) || (state.services[0] && state.services[0].id) || '';
       }
       renderServices();
       updateHeader();

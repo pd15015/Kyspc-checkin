@@ -240,6 +240,24 @@
     <ul class="pick" id="pickList"></ul>
   </section>
 
+  <section class="card hidden" id="qrCard">
+    <div class="loading" style="padding:18px 0 8px;">
+      <div class="spinner"></div>
+      <div class="auto-name" id="qrState">카드 확인 중…</div>
+      <div class="hint">개인 출석 카드를 읽었습니다. 잠시만 기다려 주세요.</div>
+    </div>
+  </section>
+
+  <section class="card hidden" id="qrFailCard">
+    <div class="done">
+      <div class="tick" style="background:#fdeceb;color:#a3312a;">!</div>
+      <h2>출석을 기록하지 못했습니다</h2>
+      <div class="sub" id="qrFailMsg">-</div>
+      <button class="btn" id="qrRetryBtn">다시 시도</button>
+      <a class="btn ghost" href="./" style="text-decoration:none;text-align:center;">일반 체크인 화면으로</a>
+    </div>
+  </section>
+
   <section class="card hidden" id="doneCard">
     <div class="done">
       <div class="tick">✓</div>
@@ -288,7 +306,10 @@
     pendingName: '',
     pendingVerify: '',
     auto: false,          // 주소에 ?auto=1 (NFC 태그로 열림)
-    autoStarted: false    // 한 번 열릴 때 자동 체크인은 딱 한 번만
+    autoStarted: false,   // 한 번 열릴 때 자동 체크인은 딱 한 번만
+    qrMode: false,        // 주소에 ?qr=... (개인 NFC 카드로 열림)
+    qrPayload: '',
+    qrService: ''
   };
 
   var AUTO_MIN_MS = 700;  // '처리 중' 화면이 너무 순식간에 지나가지 않도록 최소 표시 시간
@@ -340,7 +361,7 @@
   }
 
   function hideCards() {
-    ['autoCard', 'returningCard', 'formCard', 'pickCard', 'doneCard'].forEach(function (id) {
+    ['autoCard', 'returningCard', 'formCard', 'pickCard', 'doneCard', 'qrCard', 'qrFailCard'].forEach(function (id) {
       var el = $(id);
       if (el) el.classList.add('hidden');
     });
@@ -506,6 +527,95 @@
       });
   }
 
+  /* ── 개인 NFC 카드(?qr=...) ────────────────────────────
+   * 아이들 이름표·카드에 심어 둔 개인 주소로 열린 경우.
+   * 교사 폰 한 대로 여러 아이의 카드를 차례로 대기 때문에,
+   * 이 모드에서는 저장된 개인 토큰(kyspc_checkin_qr / _name)을
+   * 절대 저장하거나 지우지 않는다. 교사 본인 카드는 그대로 남는다.
+   */
+  function qrMode(qr, wantedService) {
+    state.qrMode = true;
+    state.qrPayload = qr;
+    state.qrService = wantedService || '';
+    hideCards();
+    $('serviceCard').classList.add('hidden');
+    var h1 = document.querySelector('header h1');
+    var hp = document.querySelector('header p');
+    if (h1) h1.textContent = '개인 카드 출석';
+    if (hp) hp.textContent = '이름표의 카드를 대면 바로 출석이 기록됩니다.';
+    document.title = 'KYSPC 개인 카드 출석';
+
+    $('qrRetryBtn').onclick = function () { runQrCheckin(); };
+    $('againBtn').textContent = '일반 체크인 화면으로';
+    $('againBtn').onclick = function () { location.href = location.pathname; };
+
+    if (state.qrService) { runQrCheckin(); return; }
+
+    // service 파라미터가 없으면 수요예배(없으면 지금 시각에 맞는 예배)로 기록한다.
+    KYSPC.api({ api: 'meta' }).then(function (r) {
+      var list = (r && r.ok && r.services) ? r.services : [];
+      var id = '';
+      list.forEach(function (s) {
+        if (!id && String((s && s.name) || '').indexOf('수요') >= 0) id = String(s.id);
+      });
+      state.qrService = id || KYSPC.pickService(list) || (list[0] && String(list[0].id)) || '';
+      runQrCheckin();
+    }).catch(function () {
+      showQrFail('예배 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    });
+  }
+
+  function runQrCheckin() {
+    if (!state.qrService) { showQrFail('예배 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); return; }
+    clearMsg();
+    hideCards();
+    $('qrState').textContent = '카드 확인 중…';
+    $('qrCard').classList.remove('hidden');
+    var startedAt = Date.now();
+    KYSPC.apiRetry({ api: 'checkin_qr', qr: state.qrPayload, serviceId: state.qrService, date: KYSPC.today() })
+      .then(function (r) {
+        var wait = Math.max(0, AUTO_MIN_MS - (Date.now() - startedAt));
+        return new Promise(function (res) { setTimeout(function () { res(r); }, wait); });
+      })
+      .then(function (r) {
+        $('qrCard').classList.add('hidden');
+        if (!r || !r.ok) { showQrFail((r && r.error) || '출석을 기록하지 못했습니다.'); return; }
+        showQrDone(r);
+      })
+      .catch(function () {
+        $('qrCard').classList.add('hidden');
+        showQrFail('인터넷 연결을 확인해 주세요.');
+      });
+  }
+
+  /* 개인 카드 출석 결과: 이름 · 부서 · 예배를 크게 보여 주고 소리·진동으로 알린다. */
+  function showQrDone(r) {
+    state.lastResult = r;
+    hideCards();
+    $('doneCard').classList.remove('hidden');
+    $('doneName').textContent = r.name;
+    $('doneSub').textContent = (r.dept ? r.dept + ' · ' : '') +
+      (r.serviceName || '예배') + (r.alreadyCheckedIn ? ' 출석 확인!' : ' 출석 완료!');
+    $('doneAgain').classList.toggle('hidden', !r.alreadyCheckedIn);
+    $('doneAutoHint').classList.add('hidden');
+    $('showQrBtn').classList.add('hidden');   // 개인 카드 모드에서는 '내 QR' 안내를 띄우지 않는다.
+    $('doneService').textContent = r.serviceName || '-';
+    $('doneDate').textContent = KYSPC.prettyDate(r.date);
+    $('doneTotal').textContent = (r.serviceTotal === undefined || r.serviceTotal === null)
+      ? '-' : (r.serviceTotal + '명');
+    KYSPC.beep(true);
+    try { if (navigator.vibrate) navigator.vibrate(r.alreadyCheckedIn ? 20 : 60); } catch (e) {}
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function showQrFail(text) {
+    hideCards();
+    $('qrFailMsg').textContent = text;
+    $('qrFailCard').classList.remove('hidden');
+    KYSPC.beep(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function openQrModal() {
     var r = state.lastResult;
     if (!r || !r.qrPayload) return;
@@ -527,8 +637,12 @@
     var params = new URLSearchParams(location.search);
     var wanted = params.get('service') || '';
     var autoParam = params.get('auto') || '';
+    var qrParam = params.get('qr') || '';
     state.auto = (autoParam === '1' || autoParam === 'true' || autoParam === 'yes');
     var savedService = KYSPC.read(KYSPC.SERVICE_KEY);
+
+    // 개인 NFC 카드(?qr=KYSPC1:...): 저장된 개인 토큰을 건드리지 않고 바로 체크인한다.
+    if (qrParam) { qrMode(qrParam, wanted); return; }
 
     KYSPC.api({ api: 'meta' }).then(function (r) {
       state.services = (r && r.ok && r.services) ? r.services : [];

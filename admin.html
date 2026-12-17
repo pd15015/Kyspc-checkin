@@ -85,6 +85,11 @@
   .copyBtn.done { background: #1f8a54; }
   .nfc-tip { margin-top: 12px; background: #f8fafd; border: 1px solid var(--line); border-radius: 11px; padding: 11px 13px; font-size: 13px; color: var(--muted); line-height: 1.6; }
   .nfc-tip b { color: var(--navy-soft); }
+  .kids-grp { margin-top: 6px; }
+  .grp-h { display: flex; align-items: baseline; gap: 8px; margin: 14px 0 2px; font-size: 13px; color: var(--muted); }
+  .grp-h b { font-size: 14.5px; color: var(--navy); }
+  .grp-h .gc { margin-left: auto; font-weight: 700; color: var(--navy-soft); }
+  .nfc-row .nm .dp { display: block; font-size: 11.5px; font-weight: 400; color: var(--muted); }
   @media (max-width: 560px) {
     .nfc-row { flex-wrap: wrap; }
     .nfc-row .nm { flex: 1 1 100%; }
@@ -189,6 +194,28 @@
         </div>
         <div class="msg info" id="nfcMsg" style="display:none;margin-top:12px;"></div>
       </div>
+
+      <div class="card" id="kidsNfcCard">
+        <h2>주일학교 개인 NFC 주소 (바이블웨이·바이블랜드)</h2>
+        <p class="sub">아이들 이름표·카드(NTAG213/215)에 아래 주소를 <b>URL</b>로 한 번만 기록해 두면, 교사 폰에 카드를 대는 것만으로 그 아이가 <b>수요(7:00)</b> 예배로 출석됩니다.</p>
+        <div class="stat" id="kidsNfcStat">명단을 불러오는 중…</div>
+        <div class="kids-grp">
+          <div class="grp-h"><b>바이블웨이</b><span>유초등부</span><span class="gc" id="kidsCntWay"></span></div>
+          <div id="kidsNfcWay"></div>
+        </div>
+        <div class="kids-grp">
+          <div class="grp-h"><b>바이블랜드</b><span>영유아부 · 유치부</span><span class="gc" id="kidsCntLand"></span></div>
+          <div id="kidsNfcLand"></div>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <button class="btn ghost" id="kidsCopyAllBtn">전체 목록 복사 (이름 + 주소)</button>
+        </div>
+        <div class="nfc-tip">
+          <b>쓰는 법</b> — NFC Tools 앱 → 쓰기 → 레코드 추가 → <b>URL / URI</b> → 위 주소를 붙여 넣고 카드에 대기.<br>
+          <b>찍는 법</b> — 교사 <b>안드로이드 폰</b>은 화면이 켜져 있으면 바로 열리고, <b>아이폰</b>은 위쪽 알림을 한 번 눌러야 열립니다. 아이패드에는 NFC 리더가 없으니 폰으로 찍어 주세요. 화면에 아이 이름·부서와 <b>출석 완료!</b>가 뜨면 기록된 것입니다.
+        </div>
+        <div class="msg info" id="kidsNfcMsg" style="display:none;margin-top:12px;"></div>
+      </div>
     </section>
 
     <!-- 개인 카드 -->
@@ -282,6 +309,97 @@
       box.appendChild(d);
     });
     renderNfc(base);
+    renderKidsNfc(base);
+  }
+
+  /* 주일학교(바이블웨이·바이블랜드) 아이들 개인 NFC 카드 주소 + 1탭 복사 */
+  var KID_WAY = ['유초등부'];
+  var KID_LAND = ['영유아부', '유치부'];
+
+  function wedServiceId() {
+    var id = '';
+    state.services.forEach(function (s) {
+      if (!id && String((s && s.name) || '').indexOf('수요') >= 0) id = String(s.id);
+    });
+    return id;
+  }
+
+  function kidUrl(base, m) {
+    var u = base + '?qr=' + m.qrPayload;
+    var wed = wedServiceId();
+    if (wed) u += '&service=' + wed;   // 수요(7:00) 예배로 기록
+    return u;
+  }
+
+  function kidsNfcMsg(text, ok) {
+    var m = $('kidsNfcMsg');
+    if (!m) return;
+    m.textContent = text;
+    m.className = 'msg show' + (ok ? ' info' : '');
+    m.style.display = 'block';
+    clearTimeout(kidsNfcMsg.timer);
+    kidsNfcMsg.timer = setTimeout(function () { m.style.display = 'none'; }, 3000);
+  }
+
+  function kidRow(base, m) {
+    var row = document.createElement('div');
+    row.className = 'nfc-row';
+    var nm = document.createElement('div');
+    nm.className = 'nm';
+    nm.textContent = m.name;
+    var dp = document.createElement('span');
+    dp.className = 'dp';
+    dp.textContent = m.dept || '';
+    nm.appendChild(dp);
+    var url = kidUrl(base, m);
+    var u = document.createElement('div');
+    u.className = 'u';
+    u.textContent = url;
+    var btn = document.createElement('button');
+    btn.className = 'copyBtn';
+    btn.type = 'button';
+    btn.textContent = '주소 복사';
+    btn.onclick = function () {
+      copyText(url).then(function (ok) {
+        if (!ok) { kidsNfcMsg('복사가 안 되면 주소를 길게 눌러 직접 선택해 주세요.', false); return; }
+        kidsNfcMsg(m.name + ' 주소를 복사했습니다. NFC Tools의 URL 칸에 붙여 넣으세요.', true);
+        btn.textContent = '복사됨 ✓';
+        btn.classList.add('done');
+        setTimeout(function () { btn.textContent = '주소 복사'; btn.classList.remove('done'); }, 1800);
+      });
+    };
+    row.appendChild(nm); row.appendChild(u); row.appendChild(btn);
+    return row;
+  }
+
+  function renderKidsNfc(base) {
+    var wayBox = $('kidsNfcWay'), landBox = $('kidsNfcLand');
+    if (!wayBox || !landBox) return;
+    wayBox.innerHTML = '';
+    landBox.innerHTML = '';
+    var list = (state.members || []).filter(function (m) {
+      return KID_WAY.indexOf(m.dept) >= 0 || KID_LAND.indexOf(m.dept) >= 0;
+    });
+    if (!list.length) {
+      $('kidsCntWay').textContent = '';
+      $('kidsCntLand').textContent = '';
+      $('kidsNfcStat').textContent = state.members && state.members.length
+        ? '주일학교 부서(유초등부·영유아부·유치부)에 등록된 아이가 없습니다.'
+        : '잠금 번호를 입력하면 아이들 주소가 나옵니다.';
+      return;
+    }
+    list.sort(function (a, b) { return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0); });
+    var way = list.filter(function (m) { return KID_WAY.indexOf(m.dept) >= 0; });
+    var land = list.filter(function (m) { return KID_LAND.indexOf(m.dept) >= 0; });
+    state.kidRows = list.map(function (m) {
+      return { name: m.name, dept: m.dept || '', url: kidUrl(base, m) };
+    });
+    way.forEach(function (m) { wayBox.appendChild(kidRow(base, m)); });
+    land.forEach(function (m) { landBox.appendChild(kidRow(base, m)); });
+    $('kidsCntWay').textContent = way.length + '명';
+    $('kidsCntLand').textContent = land.length + '명';
+    $('kidsNfcStat').textContent = '바이블웨이 ' + way.length + '명 · 바이블랜드 ' + land.length +
+      '명, 모두 ' + list.length + '명입니다. (주소 한 개 약 ' + kidUrl(base, list[0]).length + '바이트)';
   }
 
   /* NFC 태그(?auto=1)용 주소 목록 + 1탭 복사 */
@@ -489,6 +607,19 @@
       var all = rows.map(function (r) { return r.name + '\t' + r.url; }).join('\n');
       copyText(all).then(function (ok) {
         nfcMsg(ok ? 'NFC 태그용 주소 ' + rows.length + '개를 모두 복사했습니다.' : '복사가 안 되면 각 주소 옆의 복사 버튼을 눌러 주세요.', ok);
+      });
+    };
+    $('kidsCopyAllBtn').onclick = function () {
+      var rows = state.kidRows || [];
+      if (!rows.length) { kidsNfcMsg('잠금 번호를 입력해 주일학교 명단을 먼저 불러와 주세요.', false); return; }
+      var head = '주일학교 개인 NFC 주소 (수요예배) — 바이블웨이 ' +
+        '유초등부, 바이블랜드 영유아부·유치부';
+      var all = head + '\n' + rows.map(function (r) {
+        return r.name + '\t' + r.dept + '\t' + r.url;
+      }).join('\n');
+      copyText(all).then(function (ok) {
+        kidsNfcMsg(ok ? '아이 ' + rows.length + '명의 주소를 모두 복사했습니다.'
+          : '복사가 안 되면 각 아이 옆의 복사 버튼을 눌러 주세요.', ok);
       });
     };
     $('printCardsBtn').onclick = function () {
