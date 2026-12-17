@@ -268,7 +268,7 @@
   <section id="gate">
     <div class="card">
       <h2>교사용 잠금 번호</h2>
-      <p class="hint">출석부 잠금 번호를 한 번만 입력하면, 이 기기에서는 다음부터 바로 열립니다.</p>
+      <p class="hint" id="gateHint">출석부 잠금 번호를 한 번만 입력하면, 이 기기에서는 다음부터 바로 열립니다.</p>
       <div class="pin-row">
         <input type="password" id="pinInput" inputmode="numeric" autocomplete="off" placeholder="•••••" maxlength="12">
         <button class="btn" id="pinBtn" type="button">열기</button>
@@ -749,8 +749,20 @@
   }
 
   /* ── 사건 연결 ─────────────────────────── */
+  function canStore() {
+    try {
+      localStorage.setItem('__kyspc_t', '1');
+      localStorage.removeItem('__kyspc_t');
+      return true;
+    } catch (e) { return false; }
+  }
+
   function boot() {
     loadAtt();
+    if (!canStore()) {
+      var hint = $('gateHint');
+      if (hint) hint.textContent = '이 브라우저에서는 잠금 번호를 기억할 수 없어, 열 때마다 입력해야 합니다. (Chrome·Safari로 열면 한 번만 입력하면 됩니다.)';
+    }
     var savedTab = KYSPC.read(TAB_KEY);
     if (savedTab === 'way' || savedTab === 'land') state.tab = savedTab;
     setTab(state.tab);
