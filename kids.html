@@ -44,6 +44,13 @@
   }
   .hdr-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
   .brand { font-size: 11px; letter-spacing: 0.18em; opacity: 0.72; text-transform: uppercase; }
+  .brand-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .brand-logo { display: block; height: 30px; width: auto; max-width: 100%; }
+  .brand-tag {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap;
+    color: #f6e4a8; background: rgba(201,162,39,0.22); border: 1px solid rgba(201,162,39,0.5);
+    border-radius: 999px; padding: 3px 10px;
+  }
   header h1 { margin: 5px 0 3px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
   header h1 .soft { font-weight: 500; opacity: 0.8; font-size: 15px; }
   .dateline { font-size: 13px; opacity: 0.82; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -255,7 +262,10 @@
 <header>
   <div class="hdr-row">
     <div>
-      <div class="brand">KYSPC · 주일학교</div>
+      <div class="brand-row">
+        <img class="brand-logo" src="assets/kyspc-logo.png" alt="코이노스영생장로교회 KYSPC" width="644" height="163">
+        <span class="brand-tag">주일학교</span>
+      </div>
       <h1>출석 한 번에 <span class="soft">교사용</span></h1>
       <div class="dateline"><b id="dateText">오늘</b><span id="svcPill" class="pill-svc">예배 확인 중</span></div>
     </div>
